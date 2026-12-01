@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Artificer's Calculator — Standalone Simulator</title>
+<style>
+  :root {
+    --bg-body: #111315;
+    --bg-panel: #171a1c;
+    --bg-input: #101214;
+    --bg-btn: #25292e;
+    --bg-btn-hover: #30353b;
+    --bg-table-head: #242d1a;
+    --bg-row-alt: #1b1e21;
+    --border: #2a2e33;
+    --border-focus: #688547;
+    --text-main: #e4e6e8;
+    --text-muted: #93989e;
+    --accent: #8cb35e;
+    --accent-dim: rgba(140, 179, 94, 0.15);
+    --rarity-normal: #c8ccd0;
+    --rarity-refined: #5ea3e6;
+    --rarity-rare: #b57edc;
+    --rarity-epic: #e6a23c;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px 16px 60px;
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .container {
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+  }
+
+  .subtitle {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  h1 {
+    margin: 2px 0 4px;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  .desc {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+  }
+
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .spacer { flex: 1; }
+
+  button {
+    background: var(--bg-btn);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--bg-btn-hover);
+    border-color: #3d434a;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  button.primary {
+    background: #2c3820;
+    border-color: #4c6334;
+    color: #d7ebb8;
+  }
+
+  button.primary:hover:not(:disabled) {
+    background: #374727;
+  }
+
+  button.danger {
+    background: #382020;
+    border-color: #633434;
+    color: #ebb8b8;
+  }
+
+  .build-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 13px;
+  }
+
+  .build-toggle.active {
+    border-color: var(--border-focus);
+    background: var(--accent-dim);
+    color: #d7ebb8;
+  }
+
+  .build-toggle input {
+    accent-color: var(--accent);
+    margin: 0;
+  }
+
+  details.settings-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    margin-bottom: 18px;
+  }
+
+  details.settings-box summary {
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .global-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .builds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .build-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .build-card[hidden] {
+    display: none;
+  }
+
+  .build-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+
+  .build-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .copy-controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .copy-controls select {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .copy-controls button {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .fields-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+  }
+
+  .field-full {
+    grid-column: 1 / -1;
+  }
+
+  label.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  input[type="number"], select {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  input[type="number"]:focus, select:focus {
+    border-color: var(--border-focus);
+  }
+
+  input[type="number"]:invalid {
+    border-color: #c94a4a;
+  }
+
+  .check-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .check-row input {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent);
+  }
+
+  .run-panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .run-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 160px;
+  }
+
+  .run-control[hidden] {
+    display: none;
+  }
+
+  .run-control span {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .progress-wrap {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  progress {
+    width: 100%;
+    height: 6px;
+    border-radius: 4px;
+    overflow: hidden;
+    appearance: none;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+  }
+
+  progress::-webkit-progress-bar { background: var(--bg-input); }
+  progress::-webkit-progress-value { background: var(--accent); }
+
+  .status-text {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .card-section {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+  }
+
+  .card-section h2, .card-section h3, .card-section h4 {
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+
+  .card-section h2, .card-section h3 {
+    font-size: 16px;
+  }
+
+  .card-section h4 {
+    font-size: 14px;
+    color: #d7ebb8;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .card-section p {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  thead tr {
+    background-color: var(--bg-table-head);
+    color: #d7ebb8;
+  }
+
+  th, td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: var(--bg-row-alt);
+  }
+
+  tbody th {
+    font-weight: 400;
+    color: var(--text-main);
+  }
+
+  .highlight-row {
+    background-color: rgba(140, 179, 94, 0.08) !important;
+  }
+
+  .highlight-row th, .highlight-row td {
+    font-weight: 600;
+    color: #d7ebb8;
+  }
+
+  .best-winner {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .focus-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--accent-dim);
+    border: 1px solid var(--border-focus);
+    color: #d7ebb8;
+    margin-left: 6px;
+    cursor: help;
+  }
+
+  .focused-stat-cell {
+    color: #d7ebb8;
+    font-weight: 600;
+  }
+
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .rarity-bar {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .r-Normal { color: var(--rarity-normal); }
+  .r-Refined { color: var(--rarity-refined); }
+  .r-Rare { color: var(--rarity-rare); }
+  .r-Epic { color: var(--rarity-epic); }
+
+  .rem-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .rem-controls select {
+    width: auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <div class="subtitle">The Artificer's Calculator</div>
+      <h1>Crafting Simulator (4-Build Edition + Focus Mechanics)</h1>
+      <p class="desc">Compare up to 4 Crafting builds side-by-side with Single (3%) &amp; Twin (3%) Focus redistribution and exact rarity rounding.</p>
+    </div>
+    <div class="toolbar-group">
+      <button id="btn-export" title="Copy current builds JSON to clipboard">Export JSON</button>
+      <button id="btn-import" title="Paste builds JSON">Import JSON</button>
+      <button id="btn-reset" class="danger" title="Reset all builds to your saved defaults">Reset Defaults</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <span style="color: var(--text-muted); font-size: 13px;">Active Builds:</span>
+    <div class="toolbar-group" id="build-toggles"></div>
+    <div class="spacer"></div>
+    <span id="save-indicator" style="font-size: 12px; color: var(--text-muted);">Auto-saved</span>
+  </div>
+
+  <details class="settings-box">
+    <summary>Base Charm &amp; Server Parameters (Default: 50 base actions, 100 cost, 20 base XP)</summary>
+    <div class="global-grid">
+      <label class="field">Base actions
+        <input type="number" id="g-baseActions" min="1" max="2000" value="50">
+      </label>
+      <label class="field">Action resource cost
+        <input type="number" id="g-actionCost" min="1" max="1000000" value="100">
+      </label>
+      <label class="field">Base XP per attempt
+        <input type="number" id="g-baseXp" min="1" max="100000" value="20">
+      </label>
+      <label class="field">Base double chance (0-1)
+        <input type="number" id="g-doubleBase" min="0" max="1" step="0.001" value="0.02">
+      </label>
+      <label class="field">Double chance / level
+        <input type="number" id="g-doublePerLevel" min="0" max="1" step="0.0001" value="0.0002">
+      </label>
+    </div>
+  </details>
+
+  <div class="builds-grid" id="builds-container"></div>
+
+  <div class="run-panel">
+    <div class="run-control">
+      <span>Simulations per build</span>
+      <select id="sim-runs-preset">
+        <option value="1000">1,000 Charms</option>
+        <option value="5000">5,000 Charms</option>
+        <option value="10000" selected>10,000 Charms</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div class="run-control" id="custom-runs-wrap" hidden>
+      <span>Custom runs (1-20,000)</span>
+      <input type="number" id="sim-runs-custom" min="1" max="20000" step="1" value="1">
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button id="btn-run" class="primary">Run simulations</button>
+      <button id="btn-cancel" hidden>Cancel</button>
+    </div>
+    <div class="progress-wrap">
+      <progress id="sim-progress" value="0" max="100"></progress>
+      <div class="status-text" id="sim-status">Ready. Configure your builds and click "Run simulations".</div>
+    </div>
+  </div>
+
+  <div id="results-area" hidden>
+    <div class="card-section" id="summary-section"></div>
+    <div class="breakdown-grid" id="breakdowns-section"></div>
+  </div>
+
+  <div class="card-section">
+    <h3>Crafting Power remainder calculator</h3>
+    <p>Each stat saves its own fraction. This table assumes repeated rolls on the same stat, starting with no remainder.</p>
+    <div class="rem-controls">
+      <label style="font-size: 13px; color: var(--text-muted);">Base stat roll:</label>
+      <select id="rem-roll-type">
+        <option value="1">Normal (+1)</option>
+        <option value="2">Double (+2)</option>
+        <option value="3">Triple (+3)</option>
+      </select>
+    </div>
+    <div id="remainder-table-wrap"></div>
+  </div>
+</div>
+
+<script id="worker-code" type="javascript/worker">
+const clamp = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(Number(v)) ? Number(v) : a));
+const pct = (v, max) => clamp(v, 0, max) / 100;
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+const SHORT_NAMES = {
+  battle: ['HP', 'ATK', 'DEF', 'ACC', 'DOD'],
+  tradeskill: ['FSH', 'WDC', 'MIN', 'STN', 'TSX']
+};
+
+const FULL_NAMES = {
+  battle: ['Health', 'Attack', 'Defence', 'Accuracy', 'Dodge'],
+  tradeskill: ['Fishing', 'Woodcutting', 'Mining', 'Stonecutting', 'Tradeskill XP']
+};
+
+function normalizeBuild(b = {}) {
+  const level = Math.floor(clamp(b.level ?? 1, 1, 2000));
+  const power = pct(b.power, 25),
+    preserve = pct(b.preserve, 25),
+    doubleProgress = pct(b.doubleProgress, 25),
+    equipmentAuto = pct(b.equipmentAuto, 12),
+    equipmentResources = pct(b.equipmentResources, 36),
+    resourceSave = pct(b.resourceSave, 30);
+
+  const initialDouble = clamp(
+    clamp(b.doubleBase ?? 0.02, 0, 1) + (level - 1) * clamp(b.doublePerLevel ?? 0.0002, 0, 1),
+    0,
+    1
+  ),
+    precision = clamp(b.precisionLevel, 0, 100000) * 0.00003,
+    masterwork = clamp(b.masterworkLevel, 0, 100000) * 0.00005;
+
+  const doubleOrBetter = initialDouble + (1 - initialDouble) * Math.min(1, precision),
+    triple = doubleOrBetter * Math.min(1, masterwork);
+
+  const xp = clamp(b.baseXp ?? 20, 1, 100000) * (
+    1 + (
+      clamp(b.craftXp, 0, 100) + clamp(b.equipmentXp, 0, 16) + clamp(b.premiumXp, 0, 200) + clamp(b.kingdomXp, 0, 10000)
+    ) / 100
+  ) * (b.doubleTime ? 2 : 1) * (1 + clamp(b.motivationXp, 0, 10000) / 100);
+
+  return {
+    name: b.name || 'Build',
+    level,
+    target: Math.floor(clamp(b.baseActions ?? 50, 1, 2000)) + level - 1,
+    actionCost: clamp(b.actionCost ?? 100, 1, 1000000),
+    type: b.type === 'tradeskill' ? 'tradeskill' : 'battle',
+    power,
+    preserve,
+    doubleProgress,
+    equipmentAuto,
+    resourceChance: Math.min(0.95, 1 - (1 - equipmentResources) * (1 - resourceSave)),
+    doubleOrBetter,
+    triple,
+    xp
+  };
+}
+
+function addPowerRoll(base, power, remainder) {
+  const units = base * (10000 + Math.round(power * 10000)) + remainder;
+  return {
+    points: Math.floor(units / 10000),
+    remainder: units % 10000
+  };
+}
+
+function seededRandom(seed = 1) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// Allocate integer points proportional to weights using Largest Remainder Method
+function allocateProportional(totalPoints, weights) {
+  if (totalPoints <= 0) return new Array(weights.length).fill(0);
+  const weightSum = sum(weights);
+  if (weightSum <= 0) {
+    const base = Math.floor(totalPoints / weights.length);
+    const res = new Array(weights.length).fill(base);
+    for (let i = 0; i < totalPoints - base * weights.length; i++) res[i]++;
+    return res;
+  }
+  const exact = weights.map(w => (totalPoints * w) / weightSum);
+  const floored = exact.map(v => Math.floor(v));
+  let rem = totalPoints - sum(floored);
+  const order = exact
+    .map((v, idx) => ({ idx, frac: v - floored[idx] }))
+    .sort((a, b) => b.frac - a.frac);
+  for (let i = 0; i < rem; i++) {
+    floored[order[i].idx]++;
+  }
+  return floored;
+}
+
+function applyFocusAndRarity(rawPoints, rawTotal, rarity, type, focusType, focusIndices) {
+  let dist = [...rawPoints];
+
+  if (focusType === 'single' && focusIndices.length === 1) {
+    const fIdx = focusIndices[0];
+    const minFocus = Math.ceil(rawTotal * 0.40);
+    if (dist[fIdx] < minFocus) {
+      const remaining = rawTotal - minFocus;
+      const otherWeights = dist.map((v, i) => (i === fIdx ? 0 : Math.max(0.01, v)));
+      dist = allocateProportional(remaining, otherWeights);
+      dist[fIdx] = minFocus;
+    }
+  } else if (focusType === 'twin' && focusIndices.length === 2) {
+    const [f1, f2] = focusIndices;
+    const minEach = Math.ceil(rawTotal * 0.30);
+    // Ensure combined minimum doesn't exceed rawTotal
+    const capEach = Math.min(minEach, Math.floor(rawTotal / 2));
+    let newF1 = Math.max(dist[f1], capEach);
+    let newF2 = Math.max(dist[f2], capEach);
+    if (newF1 + newF2 > rawTotal) {
+      newF1 = Math.ceil(rawTotal / 2);
+      newF2 = rawTotal - newF1;
+    }
+    const remaining = Math.max(0, rawTotal - newF1 - newF2);
+    const otherWeights = dist.map((v, i) => (i === f1 || i === f2 ? 0 : Math.max(0.01, v)));
+    dist = allocateProportional(remaining, otherWeights);
+    dist[f1] = newF1;
+    dist[f2] = newF2;
+  }
+
+  // Rarity multiplier applied AFTER focus distribution
+  const mult = rarity === 'Epic' ? 1.2 : rarity === 'Rare' ? 1.1 : 1.0;
+
+  // Rounding per stat rules:
+  // Health, Attack, Defence -> whole points
+  // Accuracy, Dodge -> 0.01% precision (1 point = 0.01%, so whole internal points)
+  // Tradeskill stats -> 0.1% precision (1 point = 0.1%, so whole internal points)
+  const finalPoints = dist.map(p => Math.round(p * mult));
+  const finalTotal = sum(finalPoints);
+
+  // Build compact display name & hover tooltip
+  let compactName = rarity;
+  let hoverInfo = `${rarity} (Regular)`;
+  if (focusType === 'single') {
+    const short = SHORT_NAMES[type][focusIndices[0]];
+    const full = FULL_NAMES[type][focusIndices[0]];
+    compactName = `${rarity} ${short}`;
+    hoverInfo = `${rarity} Single Focused: ${full} (≥40%)`;
+  } else if (focusType === 'twin') {
+    const f1Full = FULL_NAMES[type][focusIndices[0]];
+    const f2Full = FULL_NAMES[type][focusIndices[1]];
+    compactName = `${rarity} Twin`;
+    hoverInfo = `${rarity} Twin Focused: ${f1Full} & ${f2Full} (≥30% each)`;
+  }
+
+  return {
+    finalPoints,
+    finalTotal,
+    compactName,
+    hoverInfo
+  };
+}
+
+function simulateCharm(b, random) {
+  // Determine Focus on newly started Charm:
+  // 3% chance Single Focused, separate 3% chance Twin Focused
+  let focusType = 'regular';
+  let focusIndices = [];
+  if (random() < 0.03) {
+    focusType = 'single';
+    focusIndices = [Math.floor(random() * 5)];
+  } else if (random() < 0.03) {
+    focusType = 'twin';
+    const first = Math.floor(random() * 5);
+    let second = Math.floor(random() * 4);
+    if (second >= first) second++;
+    focusIndices = [first, second];
+  }
+
+  const points = new Array(5).fill(0),
+    remainder = new Array(5).fill(0),
+    counts = new Array(5).fill(0);
+
+  let progress = 0,
+    attempts = 0,
+    autos = 0,
+    resources = 0,
+    rolls = 0,
+    doubles = 0,
+    triples = 0,
+    preserved = 0,
+    extraPower = 0,
+    doubleProgressEvents = 0;
+
+  while (progress < b.target) {
+    attempts++;
+    const saved = random() < b.preserve;
+    const n = Math.min(b.target - progress, random() < b.doubleProgress ? 2 : 1);
+    if (n === 2) doubleProgressEvents++;
+    if (saved) preserved++;
+    else progress += n;
+
+    if (random() >= b.equipmentAuto) autos++;
+    if (random() >= b.resourceChance) resources += b.actionCost;
+
+    for (let i = 0; i < n; i++) {
+      const stat = Math.floor(random() * 5),
+        quality = random();
+      let base = 1;
+      if (quality < b.triple) {
+        base = 3;
+        triples++;
+      } else if (quality < b.doubleOrBetter) {
+        base = 2;
+        doubles++;
+      }
+      const result = addPowerRoll(base, b.power, remainder[stat]);
+      remainder[stat] = result.remainder;
+      points[stat] += result.points;
+      counts[stat]++;
+      extraPower += result.points - base;
+      rolls++;
+    }
+  }
+
+  const raw = sum(points),
+    rarityRoll = random(),
+    rarity = rarityRoll < 0.02 ? 'Epic' : rarityRoll < 0.05 ? 'Rare' : rarityRoll < 0.2 ? 'Refined' : 'Normal';
+
+  const focused = applyFocusAndRarity(points, raw, rarity, b.type, focusType, focusIndices);
+
+  return {
+    attempts,
+    autos,
+    resources,
+    rolls,
+    doubles,
+    triples,
+    preserved,
+    extraPower,
+    doubleProgressEvents,
+    raw,
+    total: focused.finalTotal,
+    rarity,
+    focusType,
+    focusIndices,
+    compactName: focused.compactName,
+    hoverInfo: focused.hoverInfo,
+    rawPoints: points,
+    finalPoints: focused.finalPoints,
+    counts,
+    remainder: remainder.map(v => v / 10000),
+    xp: attempts * b.xp,
+    seconds: attempts * 6
+  };
+}
+
+self.onmessage = function(e) {
+  const { builds, runs, seed } = e.data;
+  const random = seededRandom(seed);
+  const totalWork = builds.length * runs;
+  let completedWork = 0;
+  const results = [];
+
+  for (const input of builds) {
+    const b = normalizeBuild(input);
+    const keys = [
+      'attempts', 'autos', 'resources', 'rolls', 'doubles', 'triples',
+      'preserved', 'extraPower', 'doubleProgressEvents', 'raw', 'total', 'xp', 'seconds'
+    ];
+    const totals = Object.fromEntries(keys.map(k => [k, 0])),
+      stats = new Array(5).fill(0),
+      finalStatsAvg = new Array(5).fill(0),
+      remainders = new Array(5).fill(0),
+      rarities = { Normal: 0, Refined: 0, Rare: 0, Epic: 0 },
+      focusCounts = { regular: 0, single: 0, twin: 0 };
+
+    let min = Infinity,
+      max = 0,
+      example = null,
+      best = null,
+      bestSingle = null,
+      bestTwin = null;
+
+    const progressStep = Math.max(250, Math.floor(totalWork / 100));
+
+    for (let i = 0; i < runs; i++) {
+      const res = simulateCharm(b, random);
+      if (i === 0) example = res;
+      if (!best || res.total > best.total) best = res;
+      if (res.focusType === 'single' && (!bestSingle || res.total > bestSingle.total)) bestSingle = res;
+      if (res.focusType === 'twin' && (!bestTwin || res.total > bestTwin.total)) bestTwin = res;
+
+      for (const k of keys) totals[k] += res[k];
+      for (let j = 0; j < 5; j++) {
+        stats[j] += res.rawPoints[j];
+        finalStatsAvg[j] += res.finalPoints[j];
+        remainders[j] += res.remainder[j];
+      }
+      min = Math.min(min, res.total);
+      max = Math.max(max, res.total);
+      rarities[res.rarity]++;
+      focusCounts[res.focusType]++;
+
+      completedWork++;
+      if (completedWork % progressStep === 0 || completedWork === totalWork) {
+        self.postMessage({ type: 'progress', done: completedWork, total: totalWork });
+      }
+    }
+
+    results.push({
+      build: b,
+      runs,
+      average: Object.fromEntries(keys.map(k => [k, totals[k] / runs])),
+      minimum: min,
+      maximum: max,
+      best,
+      bestSingle,
+      bestTwin,
+      stats: stats.map(v => v / runs),
+      finalStatsAvg: finalStatsAvg.map(v => v / runs),
+      remainders: remainders.map(v => v / runs),
+      rarities,
+      focusCounts,
+      example
+    });
+  }
+
+  self.postMessage({ type: 'done', results });
+};
+</script>
+
+<script>
+const STORAGE_KEY = 'artificer_sim_v4_focus';
+const BUILD_IDS = ['A', 'B', 'C', 'D'];
+
+const FIELDS = [
+  ['level', 'Crafting level', 1, 2000, 1, 61],
+  ['craftXp', 'Crafting XP (%)', 0, 100, 0.01, 0],
+  ['doubleProgress', 'Double Progress (%)', 0, 25, 0.01, 0],
+  ['power', 'Crafting Power (%)', 0, 25, 0.01, 11.82],
+  ['resourceSave', 'Resource Preservation (%)', 0, 30, 0.01, 0],
+  ['preserve', 'Crafting Action Preservation (%)', 0, 25, 0.01, 9.56],
+  ['precisionLevel', 'Precision Work level', 0, 100000, 1, 463],
+  ['masterworkLevel', 'Masterwork Roll level', 0, 100000, 1, 320],
+  ['equipmentAuto', 'Equipment Auto save (%)', 0, 12, 0.01, 1.2],
+  ['equipmentResources', 'Equipment resource save (%)', 0, 36, 0.01, 2.4],
+  ['equipmentXp', 'Equipment XP (%)', 0, 16, 0.01, 2.6],
+  ['premiumXp', 'Premium XP (%)', 0, 200, 0.01, 200],
+  ['kingdomXp', 'Kingdom / Clan XP (%)', 0, 10000, 0.01, 0],
+  ['motivationXp', 'Motivation XP (%)', 0, 10000, 0.01, 0]
+];
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 2) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: d });
+const duration = s => {
+  s = Math.round(s);
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m ${s % 60}s`;
+};
+const statsFor = type => type === 'tradeskill'
+  ? ['Fishing', 'Woodcutting', 'Mining', 'Stonecutting', 'Tradeskill XP']
+  : ['Health', 'Attack', 'Defence', 'Accuracy', 'Dodge'];
+
+const statValue = (v, i, type, isFinalDiscrete = false) => {
+  if (type === 'tradeskill') {
+    return fmt(v / 10, isFinalDiscrete ? 1 : 3) + '%';
+  }
+  if (i >= 3) {
+    return fmt(v / 100, isFinalDiscrete ? 2 : 4) + '%';
+  }
+  return fmt(v, isFinalDiscrete ? 0 : 2);
+};
+
+function remainderSequence(powerPercent, rolls = 17, base = 1) {
+  const power = Math.min(25, Math.max(0, Number(powerPercent) || 0)) / 100;
+  let remainder = 0;
+  return Array.from({ length: rolls }, (_, i) => {
+    const units = base * (10000 + Math.round(power * 10000)) + remainder;
+    remainder = units % 10000;
+    return { roll: i + 1, points: Math.floor(units / 10000), remainder: remainder / 10000 };
+  });
+}
+
+function getSelectedRuns() {
+  const preset = $('sim-runs-preset').value;
+  if (preset === 'custom') {
+    const val = Math.floor(Number($('sim-runs-custom').value));
+    return Number.isFinite(val) && val >= 1 ? Math.min(20000, val) : null;
+  }
+  return Number(preset);
+}
+
+function syncCustomRunsVisibility() {
+  $('custom-runs-wrap').hidden = $('sim-runs-preset').value !== 'custom';
+}
+
+function initUI() {
+  const togglesWrap = $('build-toggles');
+  const buildsWrap = $('builds-container');
+
+  BUILD_IDS.forEach((id, idx) => {
+    const lbl = document.createElement('label');
+    lbl.className = 'build-toggle' + (idx < 3 ? ' active' : '');
+    lbl.id = `toggle-wrap-${id}`;
+    lbl.innerHTML = `<input type="checkbox" id="active-${id}" ${idx < 3 ? 'checked' : ''} ${idx === 0 ? 'disabled' : ''}> Build ${id}`;
+    togglesWrap.appendChild(lbl);
+
+    const card = document.createElement('section');
+    card.className = 'build-card';
+    card.id = `card-${id}`;
+    card.hidden = idx >= 3;
+
+    const otherTargets = BUILD_IDS.filter(x => x !== id)
+      .map(x => `<option value="${x}">Build ${x}</option>`).join('');
+
+    card.innerHTML = `
+      <div class="build-header">
+        <h3>Build ${id}</h3>
+        <div class="copy-controls">
+          <span style="font-size:11px; color:var(--text-muted);">Copy to:</span>
+          <select id="copy-target-${id}">${otherTargets}</select>
+          <button type="button" data-copy-from="${id}">Copy</button>
+        </div>
+      </div>
+      <div class="fields-grid">
+        <label class="field field-full">Charm type
+          <select data-field="type">
+            <option value="battle" selected>Battle Charm</option>
+            <option value="tradeskill">Tradeskill Charm</option>
+          </select>
+        </label>
+        ${FIELDS.map(([key, label, min, max, step, def]) => `
+          <label class="field">${label}
+            <input data-field="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${def}">
+          </label>
+        `).join('')}
+      </div>
+      <label class="check-row">
+        <input data-field="doubleTime" type="checkbox"> Double Time active
+      </label>
+    `;
+    buildsWrap.appendChild(card);
+  });
+
+  BUILD_IDS.forEach(id => {
+    $(`active-${id}`).addEventListener('change', () => {
+      syncVisibility();
+      saveState();
+      renderRemainder();
+    });
+  });
+
+  buildsWrap.addEventListener('click', e => {
+    const src = e.target.dataset.copyFrom;
+    if (!src) return;
+    const dst = $(`copy-target-${src}`).value;
+    writeBuild(dst, readBuild(src));
+    if ($(`card-${dst}`).hidden) {
+      $(`active-${dst}`).checked = true;
+      syncVisibility();
+    }
+    saveState();
+    renderRemainder();
+  });
+
+  document.addEventListener('input', e => {
+    if (e.target.closest('#builds-container') || e.target.closest('.settings-box') || e.target.id === 'sim-runs-custom') {
+      saveState();
+      renderRemainder();
+    }
+  });
+
+  $('sim-runs-preset').addEventListener('change', () => {
+    syncCustomRunsVisibility();
+    saveState();
+  });
+
+  $('rem-roll-type').addEventListener('change', renderRemainder);
+}
+
+function syncVisibility() {
+  BUILD_IDS.forEach(id => {
+    const active = $(`active-${id}`).checked;
+    $(`card-${id}`).hidden = !active;
+    $(`toggle-wrap-${id}`).classList.toggle('active', active);
+  });
+}
+
+function readBuild(id) {
+  const card = $(`card-${id}`);
+  const data = { name: `Build ${id}` };
+  card.querySelectorAll('[data-field]').forEach(el => {
+    data[el.dataset.field] = el.type === 'checkbox'
+      ? el.checked
+      : el.tagName === 'SELECT' ? el.value : Number(el.value);
+  });
+  return data;
+}
+
+function writeBuild(id, data) {
+  if (!data) return;
+  const card = $(`card-${id}`);
+  card.querySelectorAll('[data-field]').forEach(el => {
+    const val = data[el.dataset.field];
+    if (val === undefined) return;
+    if (el.type === 'checkbox') el.checked = Boolean(val);
+    else el.value = val;
+  });
+}
+
+function getGlobalParams() {
+  return {
+    baseActions: Number($('g-baseActions').value) || 50,
+    actionCost: Number($('g-actionCost').value) || 100,
+    baseXp: Number($('g-baseXp').value) || 20,
+    doubleBase: Number($('g-doubleBase').value) ?? 0.02,
+    doublePerLevel: Number($('g-doublePerLevel').value) ?? 0.0002
+  };
+}
+
+function saveState() {
+  const state = {
+    active: Object.fromEntries(BUILD_IDS.map(id => [id, $(`active-${id}`).checked])),
+    builds: Object.fromEntries(BUILD_IDS.map(id => [id, readBuild(id)])),
+    globals: getGlobalParams(),
+    runsPreset: $('sim-runs-preset').value,
+    runsCustom: $('sim-runs-custom').value
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const ind = $('save-indicator');
+  ind.textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function loadState(rawJson = null) {
+const testBuild = {"active":{"A":true,"B":true,"C":true,"D":false},"builds":{"A":{"name":"Build A","type":"battle","level":61,"craftXp":0,"doubleProgress":0,"power":0,"resourceSave":0,"preserve":15.3,"precisionLevel":463,"masterworkLevel":320,"equipmentAuto":1.2,"equipmentResources":2.4,"equipmentXp":2.6,"premiumXp":200,"kingdomXp":0,"motivationXp":0,"doubleTime":false},"B":{"name":"Build B","type":"battle","level":61,"craftXp":0,"doubleProgress":0,"power":11.82,"resourceSave":0,"preserve":9.56,"precisionLevel":463,"masterworkLevel":320,"equipmentAuto":1.2,"equipmentResources":2.4,"equipmentXp":2.6,"premiumXp":200,"kingdomXp":0,"motivationXp":0,"doubleTime":false},"C":{"name":"Build C","type":"battle","level":61,"craftXp":0,"doubleProgress":0,"power":23.92,"resourceSave":0,"preserve":0,"precisionLevel":463,"masterworkLevel":320,"equipmentAuto":1.2,"equipmentResources":2.4,"equipmentXp":2.6,"premiumXp":200,"kingdomXp":0,"motivationXp":0,"doubleTime":false},"D":{"name":"Build D","type":"battle","level":61,"craftXp":0,"doubleProgress":0,"power":0,"resourceSave":0,"preserve":15.3,"precisionLevel":463,"masterworkLevel":320,"equipmentAuto":1.2,"equipmentResources":2.4,"equipmentXp":2.6,"premiumXp":200,"kingdomXp":0,"motivationXp":0,"doubleTime":false}},"globals":{"baseActions":50,"actionCost":100,"baseXp":20,"doubleBase":0.02,"doublePerLevel":0.0002},"runsPreset":"custom","runsCustom":"100"};
+  try {
+    const raw = rawJson || localStorage.getItem(STORAGE_KEY) || testBuild;
+    if (!raw) return false;
+    const state = JSON.parse(raw);
+    if (state.globals) {
+      for (const [k, v] of Object.entries(state.globals)) {
+        if ($(`g-${k}`)) $(`g-${k}`).value = v;
+      }
+    }
+    if (state.builds) {
+      BUILD_IDS.forEach(id => writeBuild(id, state.builds[id]));
+    }
+    if (state.active) {
+      BUILD_IDS.forEach((id, idx) => {
+        if (idx > 0 && state.active[id] !== undefined) {
+          $(`active-${id}`).checked = Boolean(state.active[id]);
+        }
+      });
+    }
+    if (state.runsPreset) $('sim-runs-preset').value = state.runsPreset;
+    if (state.runsCustom) $('sim-runs-custom').value = state.runsCustom;
+    syncVisibility();
+    syncCustomRunsVisibility();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function renderRemainder() {
+  const activeIds = BUILD_IDS.filter(id => !$(`card-${id}`).hidden);
+  const rollBase = Number($('rem-roll-type').value);
+  const series = activeIds.map(id => remainderSequence(readBuild(id).power, 17, rollBase));
+
+  let html = `<table><thead><tr><th>Roll</th>${activeIds.map(id => `<th>${id} points</th><th>${id} remainder</th>`).join('')}</tr></thead><tbody>`;
+  for (let i = 0; i < 17; i++) {
+    html += `<tr><td>${i + 1}</td>${series.map(seq => `<td>${seq[i].points}</td><td>${fmt(seq[i].remainder, 4)}</td>`).join('')}</tr>`;
+  }
+  html += `</tbody></table>`;
+  $('remainder-table-wrap').innerHTML = html;
+}
+
+function renderCharmDetailTable(charm, buildType) {
+  if (!charm) return '<p style="font-size:12px; color:var(--text-muted);">None rolled in this run.</p>';
+  const names = statsFor(buildType);
+  const focusSet = new Set(charm.focusIndices || []);
+  let rows = '';
+  names.forEach((statName, i) => {
+    const isFocused = focusSet.has(i);
+    rows += `<tr>
+      <td class="${isFocused ? 'focused-stat-cell' : ''}">${statName}${isFocused ? ' ★' : ''}</td>
+      <td class="${isFocused ? 'focused-stat-cell' : ''}">${statValue(charm.finalPoints[i], i, buildType, true)}</td>
+      <td>${fmt(charm.finalPoints[i], 0)} pts</td>
+      <td>${fmt(charm.rawPoints[i], 0)} pts</td>
+      <td>${fmt(charm.counts[i], 0)}</td>
+    </tr>`;
+  });
+
+  return `
+    <table>
+      <thead>
+        <tr>
+          <th>Stat</th>
+          <th>Final Value</th>
+          <th>Final Pts</th>
+          <th>Pre-Focus Raw</th>
+          <th>Rolls</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function renderResults(results) {
+  $('results-area').hidden = false;
+
+  const metrics = [
+    { label: 'Average final Charm stats', key: 'total', better: 'max' },
+    { label: 'Highest total stat (Record)', key: 'maximum', better: 'max', highlight: true },
+    { label: 'Minimum / maximum', key: 'range' },
+    { label: 'Average raw stat points', key: 'raw', better: 'max' },
+    { label: 'Focus types (Reg / Single / Twin)', key: 'focusTypes' },
+    { label: 'Actual crafting attempts', key: 'attempts', better: 'min' },
+    { label: 'Average time', key: 'seconds', better: 'min' },
+    { label: 'Final stat points per hour', key: 'statsPerHour', better: 'max' },
+    { label: 'Final stat points per Auto', key: 'statsPerAuto', better: 'max' },
+    { label: 'Autos consumed', key: 'autos', better: 'min' },
+    { label: 'Each resource consumed', key: 'resources', better: 'min' },
+    { label: 'Crafting XP', key: 'xp', better: 'max' },
+    { label: 'Normal / Double / Triple rolls', key: 'rollsTypes' },
+    { label: 'Preserved progress attempts', key: 'preserved' },
+    { label: 'Double Progress events', key: 'doubleProgressEvents' },
+    { label: 'Extra Crafting Power points', key: 'extraPower' }
+  ];
+
+  const getNumericVal = (r, key) => {
+    const v = r.average;
+    if (key === 'maximum') return r.maximum;
+    if (key === 'statsPerHour') return v.total * 3600 / Math.max(1, v.seconds);
+    if (key === 'statsPerAuto') return v.total / Math.max(1, v.autos);
+    return v[key];
+  };
+
+  let tableHtml = `<h2>Comparison Summary</h2><table><thead><tr><th>Metric</th>${results.map(r => `<th>${r.build.name}</th>`).join('')}</tr></thead><tbody>`;
+
+  for (const m of metrics) {
+    let bestVal = null;
+    if (m.better && results.length > 1) {
+      const vals = results.map(r => getNumericVal(r, m.key));
+      bestVal = m.better === 'max' ? Math.max(...vals) : Math.min(...vals);
+    }
+
+    tableHtml += `<tr class="${m.highlight ? 'highlight-row' : ''}"><th>${m.label}</th>`;
+    for (const r of results) {
+      const v = r.average;
+      let text = '';
+      if (m.key === 'maximum') {
+        text = `${fmt(r.maximum, 0)} <span class="focus-badge" title="${r.best?.hoverInfo || ''}">${r.best?.compactName || ''}</span>`;
+      } else if (m.key === 'range') {
+        text = `${fmt(r.minimum, 0)} / ${fmt(r.maximum, 0)}`;
+      } else if (m.key === 'focusTypes') {
+        text = `${fmt(r.focusCounts.regular, 0)} / ${fmt(r.focusCounts.single, 0)} / ${fmt(r.focusCounts.twin, 0)}`;
+      } else if (m.key === 'seconds') {
+        text = duration(v.seconds);
+      } else if (m.key === 'statsPerHour') {
+        text = fmt(getNumericVal(r, m.key));
+      } else if (m.key === 'statsPerAuto') {
+        text = fmt(getNumericVal(r, m.key), 3);
+      } else if (m.key === 'rollsTypes') {
+        text = `${fmt(v.rolls - v.doubles - v.triples)} / ${fmt(v.doubles)} / ${fmt(v.triples)}`;
+      } else {
+        text = fmt(v[m.key]);
+      }
+
+      const isWinner = bestVal !== null && Math.abs(getNumericVal(r, m.key) - bestVal) < 1e-6;
+      tableHtml += `<td class="${isWinner ? 'best-winner' : ''}">${text}</td>`;
+    }
+    tableHtml += `</tr>`;
+  }
+  tableHtml += `</tbody></table>`;
+  $('summary-section').innerHTML = tableHtml;
+
+  const bWrap = $('breakdowns-section');
+  bWrap.innerHTML = '';
+
+  for (const r of results) {
+    const names = statsFor(r.build.type);
+    const sec = document.createElement('section');
+    sec.className = 'card-section';
+
+    let avgRowsHtml = '';
+    names.forEach((statName, i) => {
+      avgRowsHtml += `<tr>
+        <td>${statName}</td>
+        <td>${statValue(r.stats[i], i, r.build.type, false)}</td>
+        <td>${statValue(r.finalStatsAvg[i], i, r.build.type, false)}</td>
+        <td>${fmt(r.example.counts[i], 0)}</td>
+        <td>${fmt(r.remainders[i], 4)}</td>
+      </tr>`;
+    });
+
+    const rarityHtml = Object.entries(r.rarities)
+      .map(([name, count]) => `<span class="r-${name}">${name}: <strong>${fmt((100 * count) / r.runs)}%</strong></span>`)
+      .join('');
+
+    const bestSingleHtml = r.bestSingle
+      ? `<h4>Best Single Focused Charm — ${fmt(r.bestSingle.total, 0)} pts <span class="focus-badge" title="${r.bestSingle.hoverInfo}">${r.bestSingle.compactName}</span></h4>
+         ${renderCharmDetailTable(r.bestSingle, r.build.type)}`
+      : '';
+
+    const bestTwinHtml = r.bestTwin
+      ? `<h4>Best Twin Focused Charm — ${fmt(r.bestTwin.total, 0)} pts <span class="focus-badge" title="${r.bestTwin.hoverInfo}">${r.bestTwin.compactName}</span></h4>
+         ${renderCharmDetailTable(r.bestTwin, r.build.type)}`
+      : '';
+
+    sec.innerHTML = `
+      <h3>${r.build.name} · Stat breakdown</h3>
+      <p>Per-stat averages across ${fmt(r.runs, 0)} simulated Charms (★ = Focused stat).</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Stat</th>
+            <th>Avg Pre-Focus</th>
+            <th>Avg Final</th>
+            <th>Ex. rolls</th>
+            <th>Avg remainder</th>
+          </tr>
+        </thead>
+        <tbody>${avgRowsHtml}</tbody>
+      </table>
+      <div class="rarity-bar">${rarityHtml}</div>
+
+      <h4>Highest Total Charm (Overall Record) — ${fmt(r.best.total, 0)} pts <span class="focus-badge" title="${r.best.hoverInfo}">${r.best.compactName}</span></h4>
+      ${renderCharmDetailTable(r.best, r.build.type)}
+
+      ${bestSingleHtml}
+      ${bestTwinHtml}
+    `;
+    bWrap.appendChild(sec);
+  }
+}
+
+let worker = null;
+const workerBlob = new Blob([$('worker-code').textContent], { type: 'application/javascript' });
+const workerUrl = URL.createObjectURL(workerBlob);
+
+function stopSim(msg) {
+  if (worker) {
+    worker.terminate();
+    worker = null;
+  }
+  $('btn-run').disabled = false;
+  $('btn-cancel').hidden = true;
+  $('sim-status').textContent = msg;
+}
+
+$('btn-run').addEventListener('click', () => {
+  if (worker) return;
+  const activeIds = BUILD_IDS.filter(id => !$(`card-${id}`).hidden);
+  const inputs = activeIds.flatMap(id => [...$(`card-${id}`).querySelectorAll('input')]);
+  if (inputs.some(inp => !inp.checkValidity())) {
+    $('sim-status').textContent = 'Error: Check the bonus values and permitted ranges (red borders).';
+    return;
+  }
+
+  const runs = getSelectedRuns();
+  if (!runs || runs < 1 || runs > 20000) {
+    $('sim-status').textContent = 'Error: Custom simulations must be between 1 and 20,000.';
+    return;
+  }
+
+  const globals = getGlobalParams();
+  const builds = activeIds.map(id => ({ ...readBuild(id), ...globals }));
+
+  worker = new Worker(workerUrl);
+  $('btn-run').disabled = true;
+  $('btn-cancel').hidden = false;
+  $('sim-progress').max = builds.length * runs;
+  $('sim-progress').value = 0;
+  $('sim-status').textContent = 'Simulating…';
+
+  worker.onmessage = e => {
+    const m = e.data;
+    if (m.type === 'progress') {
+      $('sim-progress').value = m.done;
+      $('sim-status').textContent = `Simulated ${fmt(m.done, 0)} / ${fmt(m.total, 0)} Charms…`;
+    } else if (m.type === 'done') {
+      renderResults(m.results);
+      stopSim(`Finished ${fmt(runs * builds.length, 0)} simulated Charms across ${builds.length} build(s).`);
+    }
+  };
+
+  worker.onerror = () => stopSim('Simulation encountered an unexpected error.');
+  worker.postMessage({ builds, runs, seed: Date.now() >>> 0 });
+});
+
+$('btn-cancel').addEventListener('click', () => stopSim('Simulation cancelled.'));
+
+$('btn-export').addEventListener('click', async () => {
+  saveState();
+  const data = localStorage.getItem(STORAGE_KEY);
+  try {
+    await navigator.clipboard.writeText(data);
+    alert('Build configuration copied to clipboard!');
+  } catch {
+    prompt('Copy this JSON configuration:', data);
+  }
+});
+
+$('btn-import').addEventListener('click', () => {
+  const input = prompt('Paste previously exported JSON configuration:');
+  if (!input) return;
+  if (loadState(input)) {
+    saveState();
+    renderRemainder();
+  } else {
+    alert('Invalid JSON format.');
+  }
+});
+
+$('btn-reset').addEventListener('click', () => {
+  if (!confirm('Reset all 4 builds and settings to your default values?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+});
+
+initUI();
+loadState();
+syncCustomRunsVisibility();
+renderRemainder();
+</script>
+</body>
+</html>
